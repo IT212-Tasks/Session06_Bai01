@@ -1,0 +1,240 @@
+BÀI 1: Thực hành Tối ưu hóa Lưu trữ Giỏ hàng (What-if Scenario & Multiple Options)
+1. Phân tích bối cảnh
+
+Hệ thống SpeedyCart có chức năng giỏ hàng với tần suất đọc và ghi rất lớn. Nếu mỗi thao tác thêm, xóa hoặc cập nhật sản phẩm đều ghi trực tiếp vào cơ sở dữ liệu quan hệ (SQL Database), hệ thống sẽ gặp các vấn đề:
+
+Tăng tải cho Database.
+Độ trễ khi phản hồi người dùng cao.
+Khó mở rộng khi số lượng người dùng tăng.
+SQL Database không phù hợp cho dữ liệu tạm thời có tần suất thay đổi liên tục.
+
+Vì vậy, cần thiết kế một Prompt đa chiều để AI không chỉ sinh mã nguồn mà còn phân tích kiến trúc, so sánh nhiều giải pháp, đánh giá ưu nhược điểm và xử lý các tình huống rủi ro (What-if Scenario). Điều này giúp lựa chọn giải pháp tối ưu thay vì mặc định sử dụng Redis hoặc SQL.
+
+2. Prompt tối ưu
+Hãy đóng vai trò là một System Architect có nhiều năm kinh nghiệm thiết kế hệ thống E-commerce quy mô lớn.
+
+Bối cảnh:
+Tôi đang xây dựng hệ thống SpeedyCart. Dữ liệu Shopping Cart có tần suất đọc và ghi rất cao do người dùng thường xuyên thêm, xóa hoặc cập nhật số lượng sản phẩm. Nếu lưu trực tiếp vào SQL Database sẽ gây nghẽn hệ thống và tăng độ trễ.
+
+Nhiệm vụ của bạn là phân tích và đề xuất kiến trúc lưu trữ tối ưu.
+
+==========================
+[ROLE]
+Bạn là System Architect chuyên thiết kế hệ thống phân tán hiệu năng cao.
+
+==========================
+[CONTEXT]
+
+Hệ thống Java Spring Boot.
+
+Database hiện tại là MySQL.
+
+Có thể sử dụng Redis.
+
+Giỏ hàng chỉ là dữ liệu tạm thời.
+
+Yêu cầu chịu tải hàng triệu request mỗi ngày.
+
+==========================
+[TASK]
+
+1. Đề xuất tối thiểu 3 phương án lưu trữ Shopping Cart gồm:
+
+- SQL Database
+- Redis In-memory Cache
+- Client-side Session/Cookie
+
+2. Lập bảng so sánh chi tiết theo các tiêu chí:
+
+- Tốc độ đọc
+- Tốc độ ghi
+- Tính đồng nhất dữ liệu
+- Khả năng chịu lỗi
+- Khả năng mở rộng
+- Độ phức tạp triển khai
+- Trường hợp nên sử dụng
+
+3. Đưa ra kết luận nên chọn giải pháp nào cho hệ thống SpeedyCart.
+
+==========================
+[WHAT-IF SCENARIO]
+
+Giả sử toàn bộ Redis Cluster bị mất điện hoặc crash.
+
+Hãy phân tích:
+
+- Điều gì xảy ra?
+- Người dùng bị ảnh hưởng như thế nào?
+- Rủi ro mất dữ liệu.
+- Cách cấu hình Redis Persistence (RDB và AOF).
+- Cơ chế Redis Replication.
+- Redis Sentinel hoặc Redis Cluster.
+- Cơ chế Fallback lưu Shopping Cart xuống SQL Database.
+- Quy trình khôi phục dữ liệu sau khi Redis hoạt động trở lại.
+
+==========================
+[OUTPUT FORMAT]
+
+Trình bày theo các phần:
+
+1. Phân tích kiến trúc.
+
+2. Bảng so sánh.
+
+3. Phân tích What-if.
+
+4. Khuyến nghị kiến trúc tối ưu.
+
+5. Sinh mã nguồn Java Spring Boot cấu hình RedisTemplate an toàn.
+
+Yêu cầu:
+
+- Java 17
+- Spring Boot 3
+- Có Bean RedisConnectionFactory
+- Có Bean RedisTemplate<String,Object>
+- Có Serializer an toàn (Jackson JSON)
+- Có comment tiếng Việt.
+3. Minh chứng chạy thực tế (kết quả AI sinh)
+3.1 Phân tích kiến trúc
+
+Shopping Cart là dữ liệu có tính chất:
+
+Đọc rất nhiều.
+Ghi rất nhiều.
+Không yêu cầu ACID nghiêm ngặt như đơn hàng.
+Có thể chấp nhận mất một phần dữ liệu trong trường hợp hiếm.
+
+Do đó việc ghi toàn bộ lên MySQL là không phù hợp.
+
+Redis là lựa chọn phổ biến vì:
+
+dữ liệu lưu trên RAM
+tốc độ microsecond
+hỗ trợ TTL
+dễ mở rộng ngang
+3.2 Bảng so sánh
+Tiêu chí	SQL Database	Redis	Session/Cookie
+Tốc độ đọc	Trung bình	Rất nhanh	Rất nhanh
+Tốc độ ghi	Trung bình	Rất nhanh	Rất nhanh
+Đồng nhất dữ liệu	Rất cao	Cao	Phụ thuộc client
+Khả năng chịu lỗi	Cao	Trung bình (nếu không Persistence)	Thấp
+Khả năng mở rộng	Trung bình	Rất cao	Cao
+Triển khai	Dễ	Trung bình	Dễ
+Phù hợp Shopping Cart	Không tối ưu	Tốt nhất	Chỉ ứng dụng nhỏ
+3.3 Kịch bản What-if
+Tình huống
+
+Redis Cluster bị crash hoặc mất điện.
+
+Hậu quả
+
+Nếu không bật Persistence:
+
+toàn bộ Shopping Cart biến mất
+người dùng phải thêm sản phẩm lại
+trải nghiệm rất kém
+Giải pháp
+
+Bật Redis Persistence:
+
+RDB Snapshot
+AOF (Append Only File)
+
+Kết hợp:
+
+Redis Replication
+Redis Sentinel
+Redis Cluster
+
+Ngoài ra:
+
+Sau mỗi lần cập nhật Shopping Cart:
+
+Redis
+      ↓
+ghi đồng thời vào SQL (Fallback)
+
+Nếu Redis mất:
+
+SQL
+    ↓
+Khôi phục lại Redis
+
+Nhờ vậy:
+
+không mất hoàn toàn dữ liệu
+tăng tính sẵn sàng
+đảm bảo trải nghiệm người dùng
+3.4 Kiến trúc đề xuất
+                 User
+
+                   │
+
+            Spring Boot API
+
+                   │
+
+        ┌──────────┴───────────┐
+
+        │                      │
+
+      Redis                 MySQL
+
+(Shopping Cart)      (Fallback Backup)
+
+        │
+
+Redis Persistence
+
+(RDB + AOF)
+
+        │
+
+Redis Replica
+
+        │
+
+Redis Sentinel
+3.5 Mã nguồn Java Spring Boot cấu hình RedisTemplate
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.serializer.StringRedisSerializer;
+import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
+
+@Configuration
+public class RedisConfig {
+
+    /**
+     * Bean RedisTemplate dùng để thao tác với Redis.
+     */
+    @Bean
+    public RedisTemplate<String, Object> redisTemplate(
+            RedisConnectionFactory connectionFactory) {
+
+        RedisTemplate<String, Object> template = new RedisTemplate<>();
+
+        template.setConnectionFactory(connectionFactory);
+
+        // Serializer cho key
+        template.setKeySerializer(new StringRedisSerializer());
+
+        // Serializer cho value (JSON)
+        template.setValueSerializer(new GenericJackson2JsonRedisSerializer());
+
+        // Serializer cho Hash Key
+        template.setHashKeySerializer(new StringRedisSerializer());
+
+        // Serializer cho Hash Value
+        template.setHashValueSerializer(new GenericJackson2JsonRedisSerializer());
+
+        template.afterPropertiesSet();
+
+        return template;
+    }
+}
+Kết luận
+
+Đối với hệ thống thương mại điện tử có lưu lượng truy cập lớn như SpeedyCart, giải pháp tối ưu là sử dụng Redis để lưu trữ giỏ hàng tạm thời nhờ tốc độ đọc/ghi rất cao. Để tránh mất dữ liệu khi Redis gặp sự cố, nên kết hợp Persistence (RDB + AOF), Replication/Sentinel hoặc Redis Cluster và cơ chế fallback xuống MySQL. Thiết kế prompt theo hướng Multiple Options + Trade-offs + What-if Scenario giúp AI đưa ra phân tích kiến trúc toàn diện thay vì chỉ sinh mã nguồn đơn thuần.
